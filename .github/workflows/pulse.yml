@@ -39,8 +39,7 @@ jobs:
       - name: Run Availability Audit for Partition 2
         env:
           WP_ENDPOINT: ${{ secrets.WP_ENDPOINT }}
-          INGEST_KEY: ${{ secrets.INGEST_KEY || secrets.DOWNRADAR_INGEST_SECRET }}
-          DOWNRADAR_INGEST_SECRET: ${{ secrets.INGEST_KEY || secrets.DOWNRADAR_INGEST_SECRET }}
+          INGEST_KEY: ${{ secrets.INGEST_KEY }}
           PARTITION_ID: 2
           TOTAL_PARTITIONS: 4
           TIME_WINDOW: 'now 1-H'
