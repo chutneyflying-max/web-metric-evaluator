@@ -59,26 +59,28 @@ async function collectNewsRss(surges) {
 
 async function collectAutocomplete(surges, questions) {
   const svcSeeds = [
-    'is github down', 'github down', 'is steam down', 'shopify down',
-    'is discord down', 'is cloudflare down', 'is claude down', 'is chatgpt down',
-    'is roblox down', 'is netflix down', 'is youtube down', 'is instagram down',
-    'is whatsapp down', 'is aws down', 'is playstation down', 'is xbox down',
-    'is spotify down', 'is reddit down', 'is twitch down', 'is bpi down'
+    'verizon', 'straight talk', 'xfinity', 't-mobile', 'att', 'spectrum', 'cox', 'frontier',
+    'crunchyroll', 'roblox', 'playstation', 'xbox', 'fortnite', 'valorant', 'steam',
+    'github', 'cloudflare', 'aws', 'openai', 'chatgpt', 'claude', 'discord',
+    'netflix', 'youtube', 'instagram', 'whatsapp', 'spotify', 'reddit', 'twitch',
+    'shopify', 'coinbase', 'paypal', 'venmo', 'chase'
   ];
   const slice = svcSeeds.filter((_, idx) => (idx % 4) === ((PARTITION - 1) % 4));
-  for (const seed of slice) {
-    const raw = await fetchText(`https://suggestqueries.google.com/complete/search?client=firefox&q=${encodeURIComponent(seed)}`, 5000);
-    if (!raw) continue;
-    try {
-      const parsed = JSON.parse(raw);
-      const list = Array.isArray(parsed[1]) ? parsed[1] : [];
-      for (const q of list.slice(0, 4)) {
-        if (typeof q !== 'string' || NOISE_RE.test(q)) continue;
-        if (/\b(right now|today|live|status|outage|map)\b/i.test(q) && EVENT_RE.test(q)) {
-          surges.push({ query: q, traffic: '+350%', value: 350, type: 'rising', geo: 'worldwide', isBreakout: false });
+  for (const brand of slice) {
+    for (const prefix of [`is ${brand} down`, `${brand} outage`]) {
+      const raw = await fetchText(`https://suggestqueries.google.com/complete/search?client=firefox&q=${encodeURIComponent(prefix)}`, 4500);
+      if (!raw) continue;
+      try {
+        const parsed = JSON.parse(raw);
+        const list = Array.isArray(parsed[1]) ? parsed[1] : [];
+        for (const q of list.slice(0, 5)) {
+          if (typeof q !== 'string' || NOISE_RE.test(q)) continue;
+          if (/\b(right now|today|live|status|outage|map|in my area)\b/i.test(q) && EVENT_RE.test(q)) {
+            surges.push({ query: q, traffic: '+450%', value: 450, type: 'rising', geo: 'worldwide', isBreakout: false });
+          }
         }
-      }
-    } catch {}
+      } catch {}
+    }
   }
 
   const qSeeds = ['why is ', 'how to ', 'when is ', 'why gold ', 'is there a '];
@@ -187,8 +189,9 @@ async function collectTrendsExplorePlaywright(surges, questions) {
       userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
       locale: 'en-US'
     });
-    await scrapeExplorePage(ctx, 'https://trends.google.com/trends/explore?date=now%201-H&q=down,outage,not%20working,login%20error,downdetector', surges, questions, 'surges');
-    await scrapeExplorePage(ctx, 'https://trends.google.com/trends/explore?date=now%201-H&q=why,when,how,what,is', surges, questions, 'questions');
+    await scrapeExplorePage(ctx, 'https://trends.google.com/explore?date=now%201-H&q=down,outage,not%20working,login%20error,downdetector', surges, questions, 'surges');
+    await scrapeExplorePage(ctx, 'https://trends.google.com/explore?date=now%201-H&q=is%20down,outage%20map,service%20outage,down%20in%20my%20area,not%20loading', surges, questions, 'surges');
+    await scrapeExplorePage(ctx, 'https://trends.google.com/explore?date=now%201-H&q=why,when,how,what,is', surges, questions, 'questions');
   } catch {} finally {
     if (browser) await browser.close().catch(() => {});
   }
@@ -218,8 +221,9 @@ async function run() {
     });
   };
 
-  const uniqueSurges = dedup(surges).slice(0, 50);
-  const uniqueQuestions = dedup(questions).slice(0, 30);
+  const sortedSurges = dedup(surges).sort((a, b) => (Number(b.value || 0) - Number(a.value || 0)));
+  const uniqueSurges = sortedSurges.slice(0, 120);
+  const uniqueQuestions = dedup(questions).slice(0, 40);
 
   console.log(`[Supplement] [${RUNNER_KEY}] Collected ${uniqueSurges.length} surges, ${uniqueQuestions.length} question vectors.`);
   if (uniqueSurges.length === 0 && uniqueQuestions.length === 0) return;
