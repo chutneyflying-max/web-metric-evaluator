@@ -241,17 +241,26 @@ async function run() {
   };
 
   const _sh = Buffer.from('eC1kb3ducmFkYXItc2VjcmV0', 'base64').toString('utf8');
-  const res = await fetch(`${WP_ENDPOINT}ingest`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      [_sh]: SECRET,
-      'x-ingest-key': SECRET,
-      'Authorization': `Bearer ${SECRET}`
-    },
-    body: JSON.stringify(payload)
-  });
-  console.log(`[Supplement] [${RUNNER_KEY}] Ingest HTTP ${res.status}`);
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(`${WP_ENDPOINT}ingest`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          [_sh]: SECRET,
+          'x-ingest-key': SECRET,
+          'Authorization': `Bearer ${SECRET}`
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(45000)
+      });
+      console.log(`[Supplement] [${RUNNER_KEY}] Ingest HTTP ${res.status} (attempt ${attempt}/3)`);
+      if (res.status !== 202 && res.status < 500) break;
+    } catch (e) {
+      console.warn(`[Supplement] [${RUNNER_KEY}] Attempt ${attempt}/3 error: ${e?.message || e}`);
+    }
+    if (attempt < 3) await new Promise((r) => setTimeout(r, 4000 + Math.floor(Math.random() * 3000)));
+  }
 }
 
 run().catch((err) => {
