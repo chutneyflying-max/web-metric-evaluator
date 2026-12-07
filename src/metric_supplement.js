@@ -58,31 +58,8 @@ async function collectNewsRss(surges) {
 }
 
 async function collectAutocomplete(surges, questions) {
-  const svcSeeds = [
-    'verizon', 'straight talk', 'xfinity', 't-mobile', 'att', 'spectrum', 'cox', 'frontier',
-    'crunchyroll', 'roblox', 'playstation', 'xbox', 'fortnite', 'valorant', 'steam',
-    'github', 'cloudflare', 'aws', 'openai', 'chatgpt', 'claude', 'discord',
-    'netflix', 'youtube', 'instagram', 'whatsapp', 'spotify', 'reddit', 'twitch',
-    'shopify', 'coinbase', 'paypal', 'venmo', 'chase'
-  ];
-  const slice = svcSeeds.filter((_, idx) => (idx % 4) === ((PARTITION - 1) % 4));
-  for (const brand of slice) {
-    for (const prefix of [`is ${brand} down`, `${brand} outage`]) {
-      const raw = await fetchText(`https://suggestqueries.google.com/complete/search?client=firefox&q=${encodeURIComponent(prefix)}`, 4500);
-      if (!raw) continue;
-      try {
-        const parsed = JSON.parse(raw);
-        const list = Array.isArray(parsed[1]) ? parsed[1] : [];
-        for (const q of list.slice(0, 5)) {
-          if (typeof q !== 'string' || NOISE_RE.test(q)) continue;
-          if (/\b(right now|today|live|status|outage|map|in my area)\b/i.test(q) && EVENT_RE.test(q)) {
-            surges.push({ query: q, traffic: '+450%', value: 450, type: 'rising', geo: 'worldwide', isBreakout: false });
-          }
-        }
-      } catch {}
-    }
-  }
-
+  // Autocomplete is evergreen and must NEVER emit fake +450% outage surges;
+  // only collect real user question seeds for Q&A enrichment.
   const qSeeds = ['why is ', 'how to ', 'when is ', 'why gold ', 'is there a '];
   const qSeed = qSeeds[(PARTITION - 1) % qSeeds.length];
   const qRaw = await fetchText(`https://suggestqueries.google.com/complete/search?client=firefox&q=${encodeURIComponent(qSeed)}`, 5000);
